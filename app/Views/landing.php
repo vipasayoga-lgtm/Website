@@ -95,21 +95,21 @@ $howItWorks = [
                 <div class="hero__stat">
                     <span class="hero__stat-icon"><?= View::icon('certificate', 'icon', 18) ?></span>
                     <span class="hero__stat-text">
-                        <span class="hero__stat-value">3+</span>
+                        <span class="hero__stat-value"><?= (int) $stats['instructors'] ?></span>
                         <span class="hero__stat-label">Certified instructors</span>
                     </span>
                 </div>
                 <div class="hero__stat">
                     <span class="hero__stat-icon"><?= View::icon('sliders', 'icon', 18) ?></span>
                     <span class="hero__stat-text">
-                        <span class="hero__stat-value">6+</span>
+                        <span class="hero__stat-value"><?= (int) $stats['programs'] ?></span>
                         <span class="hero__stat-label">Programs available</span>
                     </span>
                 </div>
                 <div class="hero__stat">
                     <span class="hero__stat-icon"><?= View::icon('star', 'icon', 18) ?></span>
                     <span class="hero__stat-text">
-                        <span class="hero__stat-value">5.0</span>
+                        <span class="hero__stat-value"><?= $stats['rating'] !== null ? View::e(number_format((float) $stats['rating'], 1)) : 'New' ?></span>
                         <span class="hero__stat-label">Average rating</span>
                     </span>
                 </div>
@@ -155,25 +155,29 @@ $howItWorks = [
         <div class="stat-counters__grid">
             <div class="stat-counter">
                 <div class="stat-counter__number">
-                    <span class="stat-counter__value" data-count-to="3">3</span><span class="stat-counter__suffix">+</span>
+                    <span class="stat-counter__value" data-count-to="<?= (int) $stats['instructors'] ?>"><?= (int) $stats['instructors'] ?></span>
                 </div>
                 <div class="stat-counter__label">Certified instructors</div>
             </div>
             <div class="stat-counter">
                 <div class="stat-counter__number">
-                    <span class="stat-counter__value" data-count-to="26">26</span><span class="stat-counter__suffix">+</span>
+                    <span class="stat-counter__value" data-count-to="<?= (int) $stats['years'] ?>"><?= (int) $stats['years'] ?></span><?php if ((int) $stats['years'] > 0): ?><span class="stat-counter__suffix">+</span><?php endif; ?>
                 </div>
                 <div class="stat-counter__label">Years combined experience</div>
             </div>
             <div class="stat-counter">
                 <div class="stat-counter__number">
-                    <span class="stat-counter__value" data-count-to="6">6</span><span class="stat-counter__suffix">+</span>
+                    <span class="stat-counter__value" data-count-to="<?= (int) $stats['programs'] ?>"><?= (int) $stats['programs'] ?></span>
                 </div>
                 <div class="stat-counter__label">Programs available</div>
             </div>
             <div class="stat-counter">
                 <div class="stat-counter__number">
-                    <span class="stat-counter__value" data-count-to="5" data-decimals="1">5.0</span>
+                    <?php if ($stats['rating'] !== null): ?>
+                    <span class="stat-counter__value" data-count-to="<?= number_format((float) $stats['rating'], 1, '.', '') ?>" data-decimals="1"><?= View::e(number_format((float) $stats['rating'], 1)) ?></span>
+                    <?php else: ?>
+                    <span class="stat-counter__value">New</span>
+                    <?php endif; ?>
                 </div>
                 <div class="stat-counter__label">Average rating</div>
             </div>

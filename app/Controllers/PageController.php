@@ -50,10 +50,25 @@ final class PageController extends Controller
         });
 
         $db = Database::connection();
-        $instructorCount = (int) $db->query("SELECT COUNT(*) c FROM instructors WHERE status = 'active'")->fetch()['c'];
-        $combinedYears = (int) $db->query("SELECT COALESCE(SUM(experience_years), 0) y FROM instructors WHERE status = 'active'")->fetch()['y'];
+        $instructorCount = (int) $db->query(
+            "SELECT COUNT(*) c
+             FROM instructors i
+             INNER JOIN users u ON u.id = i.user_id
+             WHERE i.status = 'active' AND u.status = 'active'"
+        )->fetch()['c'];
+        $combinedYears = (int) $db->query(
+            "SELECT COALESCE(SUM(i.experience_years), 0) y
+             FROM instructors i
+             INNER JOIN users u ON u.id = i.user_id
+             WHERE i.status = 'active' AND u.status = 'active'"
+        )->fetch()['y'];
         $programCount = (int) $db->query("SELECT COUNT(*) c FROM packages WHERE is_active = 1")->fetch()['c'];
-        $avgRatingRow = $db->query("SELECT AVG(rating_avg) r FROM instructors WHERE rating_count > 0 AND status = 'active'")->fetch();
+        $avgRatingRow = $db->query(
+            "SELECT AVG(i.rating_avg) r
+             FROM instructors i
+             INNER JOIN users u ON u.id = i.user_id
+             WHERE i.rating_count > 0 AND i.status = 'active' AND u.status = 'active'"
+        )->fetch();
         $avgRating = $avgRatingRow['r'] !== null ? round((float) $avgRatingRow['r'], 1) : null;
 
         $this->view('landing', [
@@ -62,10 +77,10 @@ final class PageController extends Controller
             'instructors' => array_slice($instructors, 0, 3),
             'photos' => $this->galleryPhotos(),
             'stats' => [
-                'instructors' => 3,
-                'years' => 26,
-                'programs' => 6,
-                'rating' => 5.0,
+                'instructors' => $instructorCount,
+                'years' => $combinedYears,
+                'programs' => $programCount,
+                'rating' => $avgRating,
             ],
             'hero' => PageContent::getSection('hero') ?? PageContent::defaultHero(),
             'about' => PageContent::getSection('about') ?? PageContent::defaultAbout(),
