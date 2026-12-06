@@ -17,6 +17,7 @@ use App\Models\InstructorService;
 use App\Models\MeetingLink;
 use App\Models\Notification;
 use App\Models\Package;
+use App\Models\PageContent;
 use App\Models\Payment;
 use App\Models\ServiceType;
 
@@ -107,11 +108,12 @@ final class DashboardController extends Controller
         // instructors without leaving the dashboard for the public marketing
         // pages. Kept to a small featured slice — these are previews, the full
         // lists still live at /services and /instructors.
-        $featuredPackages = array_slice(Package::featured(), 0, 3);
+        $featuredPackages = Package::activeAll();
         $featuredInstructors = array_slice(Instructor::searchActive(), 0, 4);
 
         $this->view('dashboard/index', [
             'featuredPackages' => $featuredPackages,
+            'programs' => PageContent::programs(),
             'featuredInstructors' => $featuredInstructors,
             'defaultPackageId' => $featuredPackages[0]['id'] ?? null,
             'nextSession' => $nextSession,
@@ -225,9 +227,14 @@ final class DashboardController extends Controller
      */
     public function bookSession(Request $request): void
     {
+        $selectedProgram = trim((string) $request->query('program', ''));
+
         $this->view('services/index', [
-            'packages' => Package::featured(),
+            'programs' => PageContent::programs(),
+            'packages' => Package::activeAll(),
+            'selectedProgram' => $selectedProgram,
             'instructorsBase' => '/dashboard/instructors',
+            'bookBase' => '/dashboard/book',
         ], 'dashboard');
     }
 
@@ -239,7 +246,8 @@ final class DashboardController extends Controller
     {
         $packageId = $request->query('package');
         $serviceTypeId = $request->query('service');
-        $featured = Package::featured();
+        $selectedProgram = trim((string) $request->query('program', ''));
+        $activePackages = Package::activeAll();
 
         $filters = [];
         if ($packageId) {
@@ -269,8 +277,10 @@ final class DashboardController extends Controller
             'serviceTypes' => ServiceType::activeOrdered(),
             'selectedPackageId' => $packageId,
             'selectedServiceTypeId' => $serviceTypeId,
-            'defaultPackageId' => $featured[0]['id'] ?? null,
+            'selectedProgram' => $selectedProgram,
+            'defaultPackageId' => $activePackages[0]['id'] ?? null,
             'instructorsBase' => '/dashboard/instructors',
+            'bookBase' => '/dashboard/book',
         ], 'dashboard');
     }
 
@@ -291,6 +301,7 @@ final class DashboardController extends Controller
             'reviews' => InstructorReview::forInstructor($instructor['id']),
             'availability' => InstructorAvailability::forInstructor($instructor['id']),
             'packageId' => $request->query('package'),
+            'selectedProgram' => trim((string) $request->query('program', '')),
             'isFavorited' => Favorite::isFavorited(Auth::id(), (int) $instructor['id']),
             'instructorsBase' => '/dashboard/instructors',
         ], 'dashboard');

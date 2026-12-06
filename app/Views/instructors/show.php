@@ -18,7 +18,9 @@ $certificates = $instructor['certificates'] ?? [];
 $specialties = $instructor['specialties'] ?? [];
 $rating = (float) ($instructor['rating_avg'] ?? 0);
 $fullStars = (int) round($rating);
-$bookHref = '/booking/schedule?instructor_id=' . (int) $instructor['id'] . ($packageId ? '&package_id=' . urlencode((string) $packageId) : '');
+$selectedProgram = trim((string) ($selectedProgram ?? ''));
+$programQuery = $selectedProgram !== '' ? '&program=' . urlencode($selectedProgram) : '';
+$bookHref = '/booking/schedule?instructor_id=' . (int) $instructor['id'] . ($packageId ? '&package_id=' . urlencode((string) $packageId) : '') . $programQuery;
 $displayName = $instructor['name'] ?? ($instructor['headline'] ?: 'Yoga Instructor');
 $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slice(preg_split('/\s+/', trim($displayName)), 0, 2))));
 $accentPalette = ['var(--color-primary)', 'var(--color-accent)', 'var(--color-tertiary)'];
@@ -193,6 +195,7 @@ import toast from '/assets/js/modules/toast.js';
 import { showSkeleton, clearSkeleton } from '/assets/js/modules/skeleton.js';
 
 const instructorId = <?= (int) $instructor['id'] ?>;
+const selectedProgram = <?= json_encode($selectedProgram) ?>;
 const bookBtn = document.getElementById('book-btn');
 const overlay = document.getElementById('package-modal-overlay');
 const modalBody = document.getElementById('package-modal-body');
@@ -238,7 +241,7 @@ bookBtn.addEventListener('click', async (event) => {
         allPackages.forEach((pkg) => {
             const pkgCard = document.createElement('a');
             pkgCard.className = 'package-card';
-            pkgCard.href = `/booking/schedule?instructor_id=${instructorId}&package_id=${pkg.id}`;
+            pkgCard.href = `/booking/schedule?instructor_id=${instructorId}&package_id=${pkg.id}` + (selectedProgram ? `&program=${encodeURIComponent(selectedProgram)}` : '');
             pkgCard.innerHTML = `
                 <div class="package-card__name">${escapeHtml(pkg.serviceName)}</div>
                 <h3>${escapeHtml(pkg.name)}</h3>

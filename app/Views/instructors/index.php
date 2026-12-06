@@ -10,6 +10,9 @@ $active = 'instructors';
 // route; the dashboard-embedded version passes '/dashboard/instructors' so
 // filtering keeps the client inside the dashboard shell.
 $instructorsBase = $instructorsBase ?? '/instructors';
+$bookBase = $bookBase ?? '/services';
+$selectedProgram = trim((string) ($selectedProgram ?? ''));
+$programQuery = $selectedProgram !== '' ? '&program=' . urlencode($selectedProgram) : '';
 ?>
 <div class="instructors-page container page-enter">
     <div class="services-hero">
@@ -17,11 +20,27 @@ $instructorsBase = $instructorsBase ?? '/instructors';
         <p class="services-hero__subtitle">Browse experienced instructors and view their availability.</p>
     </div>
 
+    <?php if ($selectedProgram !== ''): ?>
+    <div class="card mb-6 flex items-center justify-between flex-wrap gap-3" style="padding:12px 18px;border-left:4px solid var(--color-accent)">
+        <div class="flex items-center gap-2 flex-wrap">
+            <span class="badge badge-confirmed" style="font-size:0.75rem">Selected Program</span>
+            <strong><?= View::e($selectedProgram) ?></strong>
+        </div>
+        <a href="<?= View::e($bookBase) ?>?program=<?= urlencode($selectedProgram) ?>" class="btn btn-secondary btn-xs">Change Program / Package</a>
+    </div>
+    <?php endif; ?>
+
     <?php if (!empty($serviceTypes)): ?>
     <div class="services-filters">
-        <a href="<?= View::e($instructorsBase) ?><?= $selectedPackageId ? '?package=' . urlencode((string) $selectedPackageId) : '' ?>" class="chip<?= !$selectedServiceTypeId ? ' is-selected' : '' ?>">All</a>
+        <?php
+        $allQuery = [];
+        if ($selectedPackageId) $allQuery[] = 'package=' . urlencode((string) $selectedPackageId);
+        if ($selectedProgram !== '') $allQuery[] = 'program=' . urlencode($selectedProgram);
+        $allHref = $instructorsBase . (!empty($allQuery) ? '?' . implode('&', $allQuery) : '');
+        ?>
+        <a href="<?= View::e($allHref) ?>" class="chip<?= !$selectedServiceTypeId ? ' is-selected' : '' ?>">All</a>
         <?php foreach ($serviceTypes as $serviceType): ?>
-        <a href="<?= View::e($instructorsBase) ?>?service=<?= (int) $serviceType['id'] ?><?= $selectedPackageId ? '&package=' . urlencode((string) $selectedPackageId) : '' ?>" class="chip<?= (string) $selectedServiceTypeId === (string) $serviceType['id'] ? ' is-selected' : '' ?>"><?= View::e($serviceType['name']) ?></a>
+        <a href="<?= View::e($instructorsBase) ?>?service=<?= (int) $serviceType['id'] ?><?= $selectedPackageId ? '&package=' . urlencode((string) $selectedPackageId) : '' ?><?= $programQuery ?>" class="chip<?= (string) $selectedServiceTypeId === (string) $serviceType['id'] ? ' is-selected' : '' ?>"><?= View::e($serviceType['name']) ?></a>
         <?php endforeach; ?>
     </div>
     <?php endif; ?>
@@ -31,11 +50,14 @@ $instructorsBase = $instructorsBase ?? '/instructors';
     <?php else: ?>
     <div class="instructor-grid">
         <?php foreach ($instructors as $i => $instructor):
-            $link = ($instructorsBase ?? '/instructors') . '/' . (int) $instructor['id'] . ($selectedPackageId ? '?package=' . urlencode((string) $selectedPackageId) : '');
+            $profileParams = [];
+            if ($selectedPackageId) $profileParams[] = 'package=' . urlencode((string) $selectedPackageId);
+            if ($selectedProgram !== '') $profileParams[] = 'program=' . urlencode($selectedProgram);
+            $link = ($instructorsBase ?? '/instructors') . '/' . (int) $instructor['id'] . (!empty($profileParams) ? '?' . implode('&', $profileParams) : '');
             $servicePkgId = !empty($selectedServiceTypeId) ? (\App\Models\Package::forServiceType((int) $selectedServiceTypeId)[0]['id'] ?? null) : null;
             $bookPackageId = $selectedPackageId ?: ($servicePkgId ?: $defaultPackageId);
             $bookNowLink = $bookPackageId
-                ? '/booking/schedule?instructor_id=' . (int) $instructor['id'] . '&package_id=' . urlencode((string) $bookPackageId)
+                ? '/booking/schedule?instructor_id=' . (int) $instructor['id'] . '&package_id=' . urlencode((string) $bookPackageId) . $programQuery
                 : null;
             $rating = (float) ($instructor['rating_avg'] ?? 0);
             $fullStars = (int) round($rating);

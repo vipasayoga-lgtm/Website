@@ -17,4 +17,9 @@ final class Package extends Model
     {
         return self::where(['is_active' => 1, 'is_featured' => 1], 'id ASC');
     }
+
+    public static function activeAll(): array
+    {
+        return self::where(['is_active' => 1], 'is_featured DESC, id ASC');
+    }
 }

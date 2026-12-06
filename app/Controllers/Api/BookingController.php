@@ -31,6 +31,15 @@ final class BookingController extends Controller
         $startTime = (string) $request->input('start_time', '');
         $couponCode = trim((string) $request->input('coupon_code', ''));
         $notes = trim((string) $request->input('notes', ''));
+        $program = trim((string) $request->input('program', ''));
+        if ($program !== '') {
+            $programPrefix = 'Program: ' . $program;
+            if ($notes === '') {
+                $notes = $programPrefix;
+            } elseif (!str_starts_with($notes, $programPrefix)) {
+                $notes = $programPrefix . "\n" . $notes;
+            }
+        }
 
         if (!$instructorId || !$packageId || $slotDate === '' || $startTime === '') {
             $this->fail('Instructor, package, date, and time are required.', 422);

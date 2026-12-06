@@ -65,7 +65,7 @@ $pageCss = 'auth';
                     </div>
                     <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-submit">Log in</button>
                 </form>
-                <p class="auth-card__footer">Don't have an account? <a href="/signup">Sign up</a></p>
+                <p class="auth-card__footer">Don't have an account? <a href="/signup" id="signup-link">Sign up</a></p>
             </div>
         </div>
     </div>
@@ -96,6 +96,8 @@ if (googleError === 'not_configured') {
 const redirectTo = params.get('redirect');
 if (redirectTo) {
     document.getElementById('google-login-link').href = '/auth/google?redirect=' + encodeURIComponent(redirectTo);
+    const signupLink = document.getElementById('signup-link');
+    if (signupLink) signupLink.href = '/signup?redirect=' + encodeURIComponent(redirectTo);
 }
 
 form.addEventListener('submit', async (event) => {

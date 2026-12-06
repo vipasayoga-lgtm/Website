@@ -76,7 +76,7 @@ $pageCss = 'auth';
                     </div>
                     <button type="submit" class="btn btn-primary btn-block btn-lg" id="signup-submit">Create account</button>
                 </form>
-                <p class="auth-card__footer">Already have an account? <a href="/login">Log in</a></p>
+                <p class="auth-card__footer">Already have an account? <a href="/login" id="login-link">Log in</a></p>
             </div>
         </div>
     </div>
@@ -109,6 +109,8 @@ const redirectTo = params.get('redirect');
 if (redirectTo) {
     const googleBtn = document.getElementById('google-signup-link');
     if (googleBtn) googleBtn.href = '/auth/google?redirect=' + encodeURIComponent(redirectTo);
+    const loginLink = document.getElementById('login-link');
+    if (loginLink) loginLink.href = '/login?redirect=' + encodeURIComponent(redirectTo);
 }
 
 form.addEventListener('submit', async (event) => {
@@ -127,6 +129,7 @@ form.addEventListener('submit', async (event) => {
             phone: inputs.phone.value.trim(),
             password: inputs.password.value,
             password_confirmation: inputs.password_confirmation.value,
+            redirect: redirectTo || '',
         });
 
         toast.success(result.message || 'Account created successfully!');

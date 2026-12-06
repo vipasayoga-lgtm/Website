@@ -21,6 +21,7 @@ final class BookingController extends Controller
     {
         $instructorId = (int) $request->query('instructor_id');
         $packageId = (int) $request->query('package_id');
+        $selectedProgram = trim((string) $request->query('program', ''));
 
         $instructor = Instructor::findWithName($instructorId);
         $package = Package::find($packageId);
@@ -50,6 +51,7 @@ final class BookingController extends Controller
         $this->view('booking/schedule', [
             'instructor' => $instructor,
             'package' => $package,
+            'selectedProgram' => $selectedProgram,
         ], 'dashboard');
     }
 

@@ -172,19 +172,22 @@ $firstName = explode(' ', $user['name'] ?? 'there')[0];
                 <h2 style="font-size:1rem;font-weight:var(--font-weight-semibold);margin:0">Book a Session</h2>
                 <a href="/dashboard/book" class="btn btn-secondary btn-xs">Browse all</a>
             </div>
-            <?php if (empty($featuredPackages)): ?>
-            <p class="text-muted" style="margin:0;font-size:0.85rem">No sessions available to book right now.</p>
+            <?php if (empty($programs)): ?>
+            <p class="text-muted" style="margin:0;font-size:0.85rem">No programs available to book right now.</p>
             <?php else: ?>
-            <div class="dash-insights__list">
-                <?php foreach ($featuredPackages as $pkg): ?>
+            <div class="dash-insights__list" style="max-height:320px;overflow-y:auto;padding-right:4px">
+                <?php foreach ($programs as $prog): ?>
                 <div class="dash-mini-row">
-                    <div class="dash-mini-row__body">
-                        <div class="dash-mini-row__title"><?= View::e($pkg['name']) ?></div>
-                        <div class="dash-mini-row__meta">
-                            <?= (int) $pkg['duration_minutes'] ?> min<?php if ((int) $pkg['sessions_count'] > 1): ?> · <?= (int) $pkg['sessions_count'] ?> sessions<?php endif; ?> · <?= View::e($pkg['currency'] ?? 'INR') ?> <?= number_format((float) $pkg['price'], 0) ?>
-                        </div>
+                    <?php if (!empty($prog['img'])): ?>
+                    <div class="dash-mini-row__avatar">
+                        <img src="<?= View::e($prog['img']) ?>" alt="<?= View::e($prog['name']) ?>" style="object-position:<?= View::e($prog['imgPos'] ?? 'center 25%') ?>" loading="lazy">
                     </div>
-                    <a href="/dashboard/instructors?package=<?= (int) $pkg['id'] ?>" class="btn btn-accent btn-xs">Book</a>
+                    <?php endif; ?>
+                    <div class="dash-mini-row__body">
+                        <div class="dash-mini-row__title"><?= View::e($prog['name']) ?></div>
+                        <div class="dash-mini-row__meta"><?= View::e($prog['description'] ?? '') ?></div>
+                    </div>
+                    <a href="/dashboard/book?program=<?= urlencode($prog['name']) ?>" class="btn btn-accent btn-xs">Book</a>
                 </div>
                 <?php endforeach; ?>
             </div>

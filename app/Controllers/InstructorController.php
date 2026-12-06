@@ -19,6 +19,7 @@ final class InstructorController extends Controller
     {
         $packageId = $request->query('package');
         $serviceTypeId = $request->query('service');
+        $selectedProgram = trim((string) $request->query('program', ''));
 
         $filters = [];
         if ($packageId) {
@@ -43,18 +44,22 @@ final class InstructorController extends Controller
             unset($instructor);
         }
 
-        $featured = Package::featured();
+        $activePackages = Package::activeAll();
         $user = Auth::user();
-        $layout = ($user && ($user['role'] ?? '') === 'client') ? 'dashboard' : 'main';
-        $instructorsBase = ($user && ($user['role'] ?? '') === 'client') ? '/dashboard/instructors' : '/instructors';
+        $isClient = $user && ($user['role'] ?? '') === 'client';
+        $layout = $isClient ? 'dashboard' : 'main';
+        $instructorsBase = $isClient ? '/dashboard/instructors' : '/instructors';
+        $bookBase = $isClient ? '/dashboard/book' : '/services';
 
         $this->view('instructors/index', [
             'instructors' => $instructors,
             'serviceTypes' => ServiceType::activeOrdered(),
             'selectedPackageId' => $packageId,
             'selectedServiceTypeId' => $serviceTypeId,
-            'defaultPackageId' => $featured[0]['id'] ?? null,
+            'selectedProgram' => $selectedProgram,
+            'defaultPackageId' => $activePackages[0]['id'] ?? null,
             'instructorsBase' => $instructorsBase,
+            'bookBase' => $bookBase,
         ], $layout);
     }
 
@@ -74,6 +79,7 @@ final class InstructorController extends Controller
             'reviews' => InstructorReview::forInstructor($instructor['id']),
             'availability' => InstructorAvailability::forInstructor($instructor['id']),
             'packageId' => $request->query('package'),
+            'selectedProgram' => trim((string) $request->query('program', '')),
             'isFavorited' => Favorite::isFavorited(Auth::id(), (int) $instructor['id']),
         ], $layout);
     }

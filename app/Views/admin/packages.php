@@ -11,7 +11,7 @@ $active = 'packages';
     <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div class="services-hero" style="margin:0;text-align:left">
             <h1 class="services-hero__title" style="margin:0">Manage Packages</h1>
-            <p class="services-hero__subtitle" style="margin:0">Only active + featured packages show on the public Services page first.</p>
+            <p class="services-hero__subtitle" style="margin:0">All active packages appear on the public Services and Dashboard booking pages.</p>
         </div>
         <button type="button" class="btn btn-primary btn-sm" id="add-package-btn">+ Add Package</button>
     </div>

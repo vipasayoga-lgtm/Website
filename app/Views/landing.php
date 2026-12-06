@@ -270,7 +270,7 @@ $howItWorks = [
                     <p class="program-card-v2__description"><?= View::e($program['description']) ?></p>
                     <div class="program-card-v2__actions">
                         <button type="button" class="program-card-v2__more" data-program-more>Read More</button>
-                        <a href="/signup" class="btn btn-accent btn-sm">Book Now</a>
+                        <a href="/dashboard/book?program=<?= urlencode($program['name']) ?>" class="btn btn-accent btn-sm">Book Now</a>
                     </div>
                 </div>
             </article>

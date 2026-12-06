@@ -6,6 +6,7 @@ $pageTitle = 'Schedule your session — Vipasa Yoga';
 $pageCss = 'booking';
 $portal = 'client';
 $active = 'services';
+$selectedProgram = trim((string) ($selectedProgram ?? ''));
 ?>
 <div class="booking-page container page-enter">
     <div class="booking-layout">
@@ -13,7 +14,7 @@ $active = 'services';
             <div class="card card-glass">
                 <div class="card__header">
                     <div>
-                        <div class="card__title"><?= View::e($package['name']) ?></div>
+                        <div class="card__title"><?= View::e($package['name']) ?><?= $selectedProgram !== '' ? ' · ' . View::e($selectedProgram) : '' ?></div>
                         <div class="card__subtitle">With <?= View::e($instructor['name']) ?> · <?= (int) $package['duration_minutes'] ?> min · <?= (int) $package['sessions_count'] ?> session<?= (int) $package['sessions_count'] > 1 ? 's' : '' ?></div>
                     </div>
                 </div>
@@ -46,7 +47,7 @@ $active = 'services';
                 </div>
                 <div>
                     <div class="booking-summary__item-name"><?= View::e($instructor['name']) ?></div>
-                    <div class="booking-summary__item-meta"><?= View::e($package['name']) ?></div>
+                    <div class="booking-summary__item-meta"><?= $selectedProgram !== '' ? View::e($selectedProgram) . ' · ' : '' ?><?= View::e($package['name']) ?></div>
                 </div>
             </div>
 
@@ -90,6 +91,7 @@ import { initCalendarPicker, markDateStates } from '/assets/js/modules/calendarP
 
 const instructorId = <?= (int) $instructor['id'] ?>;
 const packageId = <?= (int) $package['id'] ?>;
+const selectedProgram = <?= json_encode($selectedProgram) ?>;
 const packagePrice = <?= (float) $package['price'] ?>;
 const packageCurrency = <?= json_encode($package['currency']) ?>;
 
@@ -256,6 +258,7 @@ confirmBtn.addEventListener('click', async () => {
         const result = await apiPost('/api/bookings', {
             instructor_id: instructorId,
             package_id: packageId,
+            program: selectedProgram,
             slot_date: selectedDate,
             start_time: selectedSlot.start_time,
             coupon_code: appliedCoupon ? appliedCoupon.code : '',
