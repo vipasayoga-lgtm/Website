@@ -62,7 +62,8 @@ final class PageController extends Controller
              INNER JOIN users u ON u.id = i.user_id
              WHERE i.status = 'active' AND u.status = 'active'"
         )->fetch()['y'];
-        $programCount = (int) $db->query("SELECT COUNT(*) c FROM packages WHERE is_active = 1")->fetch()['c'];
+        $programs = $this->programs();
+        $programCount = count($programs);
         $avgRatingRow = $db->query(
             "SELECT AVG(i.rating_avg) r
              FROM instructors i
@@ -73,7 +74,7 @@ final class PageController extends Controller
 
         $this->view('landing', [
             'packages' => Package::featured(),
-            'programs' => $this->programs(),
+            'programs' => $programs,
             'instructors' => array_slice($instructors, 0, 3),
             'photos' => $this->galleryPhotos(),
             'stats' => [

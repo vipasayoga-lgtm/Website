@@ -82,7 +82,7 @@ final class PageContent extends Model
     public static function programs(): array
     {
         $stored = self::getSection('programs');
-        $items = !empty($stored) ? $stored : self::defaultPrograms();
+        $items = $stored !== null ? $stored : self::defaultPrograms();
 
         foreach ($items as &$item) {
             if (empty($item['imgPos'])) {
