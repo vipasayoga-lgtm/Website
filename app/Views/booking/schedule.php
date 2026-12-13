@@ -7,6 +7,10 @@ $pageCss = 'booking';
 $portal = 'client';
 $active = 'services';
 $selectedProgram = trim((string) ($selectedProgram ?? ''));
+$yogaType = $yogaType ?? null;
+$effectivePrice = (float) ($effectivePrice ?? $package['price']);
+$activeTaxes = $activeTaxes ?? [];
+$legacyTaxPercent = (float) ($legacyTaxPercent ?? 5);
 ?>
 <div class="booking-page container page-enter">
     <div class="booking-layout">
@@ -14,11 +18,26 @@ $selectedProgram = trim((string) ($selectedProgram ?? ''));
             <div class="card card-glass">
                 <div class="card__header">
                     <div>
-                        <div class="card__title"><?= View::e($package['name']) ?><?= $selectedProgram !== '' ? ' · ' . View::e($selectedProgram) : '' ?></div>
-                        <div class="card__subtitle">With <?= View::e($instructor['name']) ?> · <?= (int) $package['duration_minutes'] ?> min · <?= (int) $package['sessions_count'] ?> session<?= (int) $package['sessions_count'] > 1 ? 's' : '' ?></div>
+                        <div class="card__title">
+                            <?= $yogaType ? View::e($yogaType['name']) . ' · ' : ($selectedProgram !== '' ? View::e($selectedProgram) . ' · ' : '') ?><?= View::e($package['name']) ?>
+                        </div>
+                        <div class="card__subtitle">
+                            With <?= View::e($instructor['name']) ?> · <?= (int) $package['duration_minutes'] ?> min · <?= (int) $package['sessions_count'] ?> session<?= (int) $package['sessions_count'] > 1 ? 's' : '' ?>
+                            <?php if ($yogaType && !empty($yogaType['level'])): ?> · <?= View::e($yogaType['level']) ?><?php endif; ?>
+                        </div>
                     </div>
                 </div>
-                <div class="card__body"><?= View::e($package['description'] ?? '') ?></div>
+                <div class="card__body">
+                    <?php if ($yogaType && !empty($yogaType['description'])): ?>
+                    <p style="margin:0 0 6px"><?= View::e($yogaType['description']) ?></p>
+                    <?php endif; ?>
+                    <?php if ($yogaType && !empty($yogaType['details'])): ?>
+                    <p class="text-muted" style="margin:0 0 8px;font-size:0.85rem"><?= View::e($yogaType['details']) ?></p>
+                    <?php endif; ?>
+                    <?php if (!empty($package['description'])): ?>
+                    <p class="text-muted" style="margin:0;font-size:0.85rem"><?= View::e($package['description']) ?></p>
+                    <?php endif; ?>
+                </div>
             </div>
 
             <div>
@@ -66,10 +85,10 @@ $selectedProgram = trim((string) ($selectedProgram ?? ''));
 
             <table class="price-breakdown" id="price-breakdown" hidden>
                 <tbody>
-                    <tr><td>Package price</td><td id="row-price"></td></tr>
+                    <tr><td><?= $yogaType ? View::e($yogaType['name']) . ' (' . View::e($package['name']) . ')' : 'Package price' ?></td><td id="row-price"></td></tr>
                     <tr class="is-discount" id="row-discount" hidden><td>Discount</td><td id="row-discount-value"></td></tr>
-                    <tr><td>Tax</td><td id="row-tax">Calculated at checkout</td></tr>
-                    <tr class="price-breakdown__total"><td>Estimated total</td><td id="row-total"></td></tr>
+                    <tr id="row-tax-line"><td>Tax</td><td id="row-tax">Calculated at checkout</td></tr>
+                    <tr class="price-breakdown__total"><td>Total payable</td><td id="row-total"></td></tr>
                 </tbody>
             </table>
 
@@ -91,9 +110,12 @@ import { initCalendarPicker, markDateStates } from '/assets/js/modules/calendarP
 
 const instructorId = <?= (int) $instructor['id'] ?>;
 const packageId = <?= (int) $package['id'] ?>;
+const yogaTypeId = <?= $yogaType ? (int) $yogaType['id'] : 'null' ?>;
 const selectedProgram = <?= json_encode($selectedProgram) ?>;
-const packagePrice = <?= (float) $package['price'] ?>;
+const packagePrice = <?= (float) $effectivePrice ?>;
 const packageCurrency = <?= json_encode($package['currency']) ?>;
+const activeTaxes = <?= json_encode($activeTaxes) ?>;
+const legacyTaxPercent = <?= (float) $legacyTaxPercent ?>;
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -111,6 +133,8 @@ const priceBreakdown = document.getElementById('price-breakdown');
 const rowPrice = document.getElementById('row-price');
 const rowDiscountRow = document.getElementById('row-discount');
 const rowDiscountValue = document.getElementById('row-discount-value');
+const rowTaxLine = document.getElementById('row-tax-line');
+const rowTax = document.getElementById('row-tax');
 const rowTotal = document.getElementById('row-total');
 const notesSection = document.getElementById('notes-section');
 const notesInput = document.getElementById('notes');
@@ -124,6 +148,30 @@ function money(amount) {
     return packageCurrency + ' ' + Number(amount).toFixed(2);
 }
 
+function computeTaxes(subtotal) {
+    if (!Array.isArray(activeTaxes) || activeTaxes.length === 0) {
+        const amt = Math.round(subtotal * (legacyTaxPercent / 100) * 100) / 100;
+        return {
+            totalTax: amt,
+            label: `Tax (${legacyTaxPercent}%)`,
+        };
+    }
+    let totalTax = 0;
+    const labels = [];
+    activeTaxes.forEach((tax) => {
+        const rate = Number(tax.rate || 0);
+        const amt = tax.tax_type === 'flat'
+            ? Math.round(rate * 100) / 100
+            : Math.round(subtotal * (rate / 100) * 100) / 100;
+        totalTax += amt;
+        labels.push(tax.tax_type === 'flat' ? `${tax.name}` : `${tax.name} (${rate}%)`);
+    });
+    return {
+        totalTax: Math.round(totalTax * 100) / 100,
+        label: labels.join(' + '),
+    };
+}
+
 function updatePriceBreakdown() {
     if (!selectedSlot) {
         priceBreakdown.hidden = true;
@@ -131,14 +179,20 @@ function updatePriceBreakdown() {
     }
     priceBreakdown.hidden = false;
     rowPrice.textContent = money(packagePrice);
+    const taxInfo = computeTaxes(packagePrice);
+    const taxLabelCell = rowTaxLine ? rowTaxLine.querySelector('td:first-child') : null;
+    if (taxLabelCell) taxLabelCell.textContent = taxInfo.label || 'Tax';
+    if (rowTax) rowTax.textContent = money(taxInfo.totalTax);
+
+    const discountAmt = appliedCoupon ? Number(appliedCoupon.discount_amount || 0) : 0;
     if (appliedCoupon) {
         rowDiscountRow.hidden = false;
-        rowDiscountValue.textContent = '-' + money(appliedCoupon.discount_amount);
-        rowTotal.textContent = money(packagePrice - appliedCoupon.discount_amount) + ' + tax';
+        rowDiscountValue.textContent = '-' + money(discountAmt);
     } else {
         rowDiscountRow.hidden = true;
-        rowTotal.textContent = money(packagePrice) + ' + tax';
     }
+    const finalTotal = Math.max(0, Math.round((packagePrice + taxInfo.totalTax - discountAmt) * 100) / 100);
+    rowTotal.textContent = money(finalTotal);
 }
 
 async function loadMonthAvailability() {
@@ -258,6 +312,7 @@ confirmBtn.addEventListener('click', async () => {
         const result = await apiPost('/api/bookings', {
             instructor_id: instructorId,
             package_id: packageId,
+            yoga_type_id: yogaTypeId,
             program: selectedProgram,
             slot_date: selectedDate,
             start_time: selectedSlot.start_time,

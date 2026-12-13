@@ -11,8 +11,10 @@ $active = 'instructors';
 // filtering keeps the client inside the dashboard shell.
 $instructorsBase = $instructorsBase ?? '/instructors';
 $bookBase = $bookBase ?? '/services';
-$selectedProgram = trim((string) ($selectedProgram ?? ''));
-$programQuery = $selectedProgram !== '' ? '&program=' . urlencode($selectedProgram) : '';
+$selectedYogaType = $selectedYogaType ?? null;
+$selectedProgram = trim((string) ($selectedProgram ?? ($selectedYogaType['name'] ?? '')));
+$yogaTypeQuery = $selectedYogaType ? '&yoga_type=' . (int) $selectedYogaType['id'] : '';
+$programQuery = ($selectedProgram !== '' ? '&program=' . urlencode($selectedProgram) : '') . $yogaTypeQuery;
 ?>
 <div class="instructors-page container page-enter">
     <div class="services-hero">
@@ -20,13 +22,16 @@ $programQuery = $selectedProgram !== '' ? '&program=' . urlencode($selectedProgr
         <p class="services-hero__subtitle">Browse experienced instructors and view their availability.</p>
     </div>
 
-    <?php if ($selectedProgram !== ''): ?>
+    <?php if ($selectedYogaType || $selectedProgram !== ''): ?>
     <div class="card mb-6 flex items-center justify-between flex-wrap gap-3" style="padding:12px 18px;border-left:4px solid var(--color-accent)">
         <div class="flex items-center gap-2 flex-wrap">
-            <span class="badge badge-confirmed" style="font-size:0.75rem">Selected Program</span>
-            <strong><?= View::e($selectedProgram) ?></strong>
+            <span class="badge badge-confirmed" style="font-size:0.75rem">Selected Yoga Type</span>
+            <strong><?= View::e($selectedYogaType['name'] ?? $selectedProgram) ?></strong>
+            <?php if ($selectedYogaType): ?>
+            <span class="chip" style="font-size:0.75rem"><?= View::e($selectedYogaType['currency']) ?> <?= number_format((float) $selectedYogaType['price'], 2) ?> / session</span>
+            <?php endif; ?>
         </div>
-        <a href="<?= View::e($bookBase) ?>?program=<?= urlencode($selectedProgram) ?>" class="btn btn-secondary btn-xs">Change Program / Package</a>
+        <a href="<?= View::e($bookBase) ?>?<?= $selectedYogaType ? 'yoga_type=' . (int) $selectedYogaType['id'] . '&' : '' ?>program=<?= urlencode($selectedProgram) ?>" class="btn btn-secondary btn-xs">Change Program / Package</a>
     </div>
     <?php endif; ?>
 
@@ -35,6 +40,7 @@ $programQuery = $selectedProgram !== '' ? '&program=' . urlencode($selectedProgr
         <?php
         $allQuery = [];
         if ($selectedPackageId) $allQuery[] = 'package=' . urlencode((string) $selectedPackageId);
+        if ($selectedYogaType) $allQuery[] = 'yoga_type=' . (int) $selectedYogaType['id'];
         if ($selectedProgram !== '') $allQuery[] = 'program=' . urlencode($selectedProgram);
         $allHref = $instructorsBase . (!empty($allQuery) ? '?' . implode('&', $allQuery) : '');
         ?>
@@ -52,6 +58,7 @@ $programQuery = $selectedProgram !== '' ? '&program=' . urlencode($selectedProgr
         <?php foreach ($instructors as $i => $instructor):
             $profileParams = [];
             if ($selectedPackageId) $profileParams[] = 'package=' . urlencode((string) $selectedPackageId);
+            if ($selectedYogaType) $profileParams[] = 'yoga_type=' . (int) $selectedYogaType['id'];
             if ($selectedProgram !== '') $profileParams[] = 'program=' . urlencode($selectedProgram);
             $link = ($instructorsBase ?? '/instructors') . '/' . (int) $instructor['id'] . (!empty($profileParams) ? '?' . implode('&', $profileParams) : '');
             $servicePkgId = !empty($selectedServiceTypeId) ? (\App\Models\Package::forServiceType((int) $selectedServiceTypeId)[0]['id'] ?? null) : null;

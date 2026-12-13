@@ -49,7 +49,7 @@ $active = 'invoices';
                         <span style="font-family:monospace;font-weight:600;color:var(--color-primary)"><?= View::e($booking['booking_ref']) ?></span>
                     </td>
                     <td>
-                        <div style="font-weight:var(--font-weight-semibold)"><?= View::e($booking['package']['name'] ?? 'Package') ?></div>
+                        <div style="font-weight:var(--font-weight-semibold)"><?= !empty($booking['yoga_type_name']) ? View::e($booking['yoga_type_name']) . ' · ' : '' ?><?= View::e($booking['package']['name'] ?? 'Package') ?></div>
                     </td>
                     <td>
                         <span class="text-muted"><?= View::e($booking['instructor']['name'] ?? 'Instructor') ?></span>

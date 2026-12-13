@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Controller;
+use App\Core\Pricing;
 use App\Core\Request;
 use App\Core\Session;
 use App\Models\Booking;
@@ -20,6 +21,7 @@ use App\Models\Package;
 use App\Models\PageContent;
 use App\Models\Payment;
 use App\Models\ServiceType;
+use App\Models\YogaType;
 
 final class DashboardController extends Controller
 {
@@ -110,9 +112,11 @@ final class DashboardController extends Controller
         // lists still live at /services and /instructors.
         $featuredPackages = Package::activeAll();
         $featuredInstructors = array_slice(Instructor::searchActive(), 0, 4);
+        $yogaTypes = YogaType::activeOrdered();
 
         $this->view('dashboard/index', [
             'featuredPackages' => $featuredPackages,
+            'yogaTypes' => $yogaTypes,
             'programs' => PageContent::programs(),
             'featuredInstructors' => $featuredInstructors,
             'defaultPackageId' => $featuredPackages[0]['id'] ?? null,
@@ -227,9 +231,17 @@ final class DashboardController extends Controller
      */
     public function bookSession(Request $request): void
     {
+        $yogaTypeParam = trim((string) $request->query('yoga_type', ''));
         $selectedProgram = trim((string) $request->query('program', ''));
+        $selectedYogaType = YogaType::resolveFromRequest($yogaTypeParam, $selectedProgram);
+        if ($selectedYogaType && $selectedProgram === '') {
+            $selectedProgram = (string) $selectedYogaType['name'];
+        }
 
         $this->view('services/index', [
+            'yogaTypes' => YogaType::activeOrdered(),
+            'selectedYogaType' => $selectedYogaType,
+            'baseReferencePrice' => Pricing::baseReferencePrice(),
             'programs' => PageContent::programs(),
             'packages' => Package::activeAll(),
             'selectedProgram' => $selectedProgram,
@@ -246,7 +258,12 @@ final class DashboardController extends Controller
     {
         $packageId = $request->query('package');
         $serviceTypeId = $request->query('service');
+        $yogaTypeParam = trim((string) $request->query('yoga_type', ''));
         $selectedProgram = trim((string) $request->query('program', ''));
+        $selectedYogaType = YogaType::resolveFromRequest($yogaTypeParam, $selectedProgram);
+        if ($selectedYogaType && $selectedProgram === '') {
+            $selectedProgram = (string) $selectedYogaType['name'];
+        }
         $activePackages = Package::activeAll();
 
         $filters = [];
@@ -267,7 +284,10 @@ final class DashboardController extends Controller
 
         if ($calcPackageId) {
             foreach ($instructors as &$instructor) {
-                $instructor['effective_price'] = InstructorService::effectivePrice($instructor['id'], (int) $calcPackageId);
+                $baseEff = InstructorService::effectivePrice($instructor['id'], (int) $calcPackageId);
+                $instructor['effective_price'] = $baseEff !== null
+                    ? Pricing::adjustedPackagePrice($baseEff, $selectedYogaType)
+                    : null;
             }
             unset($instructor);
         }
@@ -277,6 +297,7 @@ final class DashboardController extends Controller
             'serviceTypes' => ServiceType::activeOrdered(),
             'selectedPackageId' => $packageId,
             'selectedServiceTypeId' => $serviceTypeId,
+            'selectedYogaType' => $selectedYogaType,
             'selectedProgram' => $selectedProgram,
             'defaultPackageId' => $activePackages[0]['id'] ?? null,
             'instructorsBase' => '/dashboard/instructors',
@@ -296,12 +317,21 @@ final class DashboardController extends Controller
             $this->redirect('/dashboard/instructors');
         }
 
+        $yogaTypeParam = trim((string) $request->query('yoga_type', ''));
+        $selectedProgram = trim((string) $request->query('program', ''));
+        $selectedYogaType = YogaType::resolveFromRequest($yogaTypeParam, $selectedProgram);
+        if ($selectedYogaType && $selectedProgram === '') {
+            $selectedProgram = (string) $selectedYogaType['name'];
+        }
+
         $this->view('instructors/show', [
             'instructor' => $instructor,
             'reviews' => InstructorReview::forInstructor($instructor['id']),
             'availability' => InstructorAvailability::forInstructor($instructor['id']),
             'packageId' => $request->query('package'),
-            'selectedProgram' => trim((string) $request->query('program', '')),
+            'selectedYogaType' => $selectedYogaType,
+            'baseReferencePrice' => Pricing::baseReferencePrice(),
+            'selectedProgram' => $selectedProgram,
             'isFavorited' => Favorite::isFavorited(Auth::id(), (int) $instructor['id']),
             'instructorsBase' => '/dashboard/instructors',
         ], 'dashboard');

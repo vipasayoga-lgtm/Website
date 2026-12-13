@@ -505,3 +505,87 @@
 /* In the customers table the actions cell is already a tight flex row, so the
    auto margin that pushes this to the end of a tile isn't wanted there. */
 .data-table .admin-tile__delete { margin-left: 0; }
+
+/* Compact booking package selector (dashboard/book & /services) */
+.services-page--compact {
+  padding-block: var(--space-5) var(--space-10);
+}
+
+.services-page--compact .services-hero {
+  margin: 0 auto var(--space-5);
+  padding-block: var(--space-3);
+}
+
+.services-page--compact .services-hero__title {
+  font-size: 1.45rem;
+  margin-bottom: var(--space-1);
+}
+
+.services-page--compact .services-hero__subtitle {
+  font-size: 0.875rem;
+}
+
+.service-grid--compact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  max-width: 980px;
+  margin-inline: auto;
+}
+
+@media (max-width: 1023px) {
+  .service-grid--compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .service-grid--compact {
+    grid-template-columns: 1fr;
+  }
+}
+
+.package-card--compact {
+  min-height: auto;
+  padding: 15px 17px;
+  border-radius: var(--radius-lg);
+}
+
+.package-card--compact .package-card__ribbon {
+  top: 10px;
+  right: 10px;
+  padding: 2px 8px;
+  font-size: 0.68rem;
+}
+
+.package-card--compact .package-card__name {
+  font-size: 0.7rem;
+}
+
+.package-card--compact h3 {
+  font-size: 1rem;
+  margin: 2px 0 4px;
+}
+
+.package-card--compact .package-card__price {
+  margin-block: 4px 6px;
+}
+
+.package-card--compact .package-card__price-value {
+  font-size: 1.35rem;
+}
+
+.package-card--compact .package-card__desc {
+  font-size: 0.8rem;
+  margin: 0 0 8px;
+  line-height: 1.35;
+}
+
+.package-card--compact .package-card__features {
+  gap: 4px;
+  margin-block: 0 12px;
+}
+
+.package-card--compact .package-card__feature {
+  font-size: 0.78rem;
+}

@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Controller;
+use App\Core\Pricing;
 use App\Core\Request;
 use App\Models\Favorite;
 use App\Models\Instructor;
@@ -12,6 +13,7 @@ use App\Models\InstructorReview;
 use App\Models\InstructorService;
 use App\Models\Package;
 use App\Models\ServiceType;
+use App\Models\YogaType;
 
 final class InstructorController extends Controller
 {
@@ -19,7 +21,12 @@ final class InstructorController extends Controller
     {
         $packageId = $request->query('package');
         $serviceTypeId = $request->query('service');
+        $yogaTypeParam = trim((string) $request->query('yoga_type', ''));
         $selectedProgram = trim((string) $request->query('program', ''));
+        $selectedYogaType = YogaType::resolveFromRequest($yogaTypeParam, $selectedProgram);
+        if ($selectedYogaType && $selectedProgram === '') {
+            $selectedProgram = (string) $selectedYogaType['name'];
+        }
 
         $filters = [];
         if ($packageId) {
@@ -39,7 +46,10 @@ final class InstructorController extends Controller
 
         if ($calcPackageId) {
             foreach ($instructors as &$instructor) {
-                $instructor['effective_price'] = InstructorService::effectivePrice($instructor['id'], (int) $calcPackageId);
+                $baseEff = InstructorService::effectivePrice($instructor['id'], (int) $calcPackageId);
+                $instructor['effective_price'] = $baseEff !== null
+                    ? Pricing::adjustedPackagePrice($baseEff, $selectedYogaType)
+                    : null;
             }
             unset($instructor);
         }
@@ -56,6 +66,7 @@ final class InstructorController extends Controller
             'serviceTypes' => ServiceType::activeOrdered(),
             'selectedPackageId' => $packageId,
             'selectedServiceTypeId' => $serviceTypeId,
+            'selectedYogaType' => $selectedYogaType,
             'selectedProgram' => $selectedProgram,
             'defaultPackageId' => $activePackages[0]['id'] ?? null,
             'instructorsBase' => $instructorsBase,
@@ -73,13 +84,21 @@ final class InstructorController extends Controller
         }
 
         $layout = ($user && ($user['role'] ?? '') === 'client') ? 'dashboard' : 'main';
+        $yogaTypeParam = trim((string) $request->query('yoga_type', ''));
+        $selectedProgram = trim((string) $request->query('program', ''));
+        $selectedYogaType = YogaType::resolveFromRequest($yogaTypeParam, $selectedProgram);
+        if ($selectedYogaType && $selectedProgram === '') {
+            $selectedProgram = (string) $selectedYogaType['name'];
+        }
 
         $this->view('instructors/show', [
             'instructor' => $instructor,
             'reviews' => InstructorReview::forInstructor($instructor['id']),
             'availability' => InstructorAvailability::forInstructor($instructor['id']),
             'packageId' => $request->query('package'),
-            'selectedProgram' => trim((string) $request->query('program', '')),
+            'selectedYogaType' => $selectedYogaType,
+            'baseReferencePrice' => Pricing::baseReferencePrice(),
+            'selectedProgram' => $selectedProgram,
             'isFavorited' => Favorite::isFavorited(Auth::id(), (int) $instructor['id']),
         ], $layout);
     }

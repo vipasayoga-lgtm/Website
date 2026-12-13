@@ -255,7 +255,9 @@ $exportExcelUrl = '/admin/bookings/export-excel' . $buildQuery(['page' => 1]);
                             <div class="text-muted" style="font-size:0.75rem"><?= View::e($booking['client_email']) ?></div>
                         </div>
                     </td>
-                    <td><?= View::e($booking['package_name']) ?></td>
+                    <td>
+                        <?= !empty($booking['yoga_type_name']) ? '<strong>' . View::e($booking['yoga_type_name']) . '</strong> · ' : '' ?><?= View::e($booking['package_name']) ?>
+                    </td>
                     <td><?= View::e($booking['instructor_name']) ?></td>
                     <td style="white-space:nowrap"><?= View::e($dateLabel) ?><br><small class="text-muted"><?= View::e($timeLabel) ?></small></td>
                     <td style="white-space:nowrap;font-weight:600"><?= View::e($booking['currency']) ?> <?= number_format((float) $booking['total_amount'], 2) ?></td>

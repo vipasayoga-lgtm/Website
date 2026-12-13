@@ -22,6 +22,12 @@ $statusMeta = [
             <p class="admin-hero__subtitle" style="font-size:0.8rem;color:var(--text-muted);margin:2px 0 0">Overview of real revenue, active bookings, client growth, and schedule operations.</p>
         </div>
         <div class="admin-hero__actions">
+            <a href="/admin/yoga-types" class="btn btn-secondary btn-sm" style="font-size:0.8rem;padding:6px 12px">
+                <?= View::icon('flame', 'icon', 15) ?> Yoga Types &amp; Prices
+            </a>
+            <a href="/admin/taxes" class="btn btn-secondary btn-sm" style="font-size:0.8rem;padding:6px 12px">
+                <?= View::icon('wallet', 'icon', 15) ?> Taxes &amp; Pricing
+            </a>
             <a href="/admin/settings/backup/download" class="btn btn-primary btn-sm flex items-center gap-2" style="font-size:0.8rem;padding:6px 14px;background:#0284c7;color:#fff;text-decoration:none;border-radius:var(--radius-md);font-weight:600">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                 <span>Download Database Backup</span>

@@ -24,7 +24,7 @@ final class PackageController extends Controller
 
         $this->view('admin/packages', [
             'packages' => $packages,
-            'serviceTypes' => ServiceType::activeOrdered(),
+            'serviceTypes' => ServiceType::all('is_active DESC, sort_order ASC, id ASC'),
         ], 'dashboard');
     }
 
@@ -124,6 +124,84 @@ final class PackageController extends Controller
         ActivityLog::log(Auth::id(), 'package_deleted', 'package', $id, ['name' => $name]);
 
         $this->success(null, sprintf('"%s" has been deleted from the database.', $name));
+    }
+
+    public function storeServiceType(Request $request): void
+    {
+        $validator = $this->validate($request, [
+            'name' => 'required|min:2|max:120',
+        ]);
+        if ($validator->fails()) {
+            $this->fail($validator->firstError() ?? 'Validation failed.', 422, $validator->errors());
+        }
+
+        $name = trim((string) $request->input('name'));
+        $slug = $this->uniqueServiceSlug($name);
+        $id = ServiceType::insert([
+            'slug' => $slug,
+            'name' => $name,
+            'description' => trim((string) $request->input('description', '')) ?: null,
+            'icon' => trim((string) $request->input('icon', 'sliders')) ?: 'sliders',
+            'is_active' => $request->input('is_active') ? 1 : 0,
+            'sort_order' => max(0, (int) $request->input('sort_order', 0)),
+        ]);
+
+        ActivityLog::log(Auth::id(), 'service_type_created', 'service_type', $id, ['name' => $name]);
+        $this->success(['id' => $id], 'Service category created.');
+    }
+
+    public function updateServiceType(Request $request, int $id): void
+    {
+        if (!ServiceType::find($id)) {
+            $this->fail('Service category not found.', 404);
+        }
+
+        $validator = $this->validate($request, [
+            'name' => 'required|min:2|max:120',
+        ]);
+        if ($validator->fails()) {
+            $this->fail($validator->firstError() ?? 'Validation failed.', 422, $validator->errors());
+        }
+
+        $name = trim((string) $request->input('name'));
+        ServiceType::update($id, [
+            'name' => $name,
+            'description' => trim((string) $request->input('description', '')) ?: null,
+            'is_active' => $request->input('is_active') ? 1 : 0,
+            'sort_order' => max(0, (int) $request->input('sort_order', 0)),
+        ]);
+
+        ActivityLog::log(Auth::id(), 'service_type_updated', 'service_type', $id, ['name' => $name]);
+        $this->success(null, 'Service category updated.');
+    }
+
+    public function deleteServiceType(Request $request, int $id): void
+    {
+        $st = ServiceType::find($id);
+        if (!$st) {
+            $this->fail('Service category not found.', 404);
+        }
+
+        $linked = Package::where(['service_type_id' => $id]);
+        if (!empty($linked)) {
+            $this->fail('Cannot delete this category while packages belong to it. Delete or reassign its packages first.', 422);
+        }
+
+        ServiceType::delete($id);
+        ActivityLog::log(Auth::id(), 'service_type_deleted', 'service_type', $id, ['name' => $st['name']]);
+        $this->success(null, sprintf('"%s" deleted.', $st['name']));
+    }
+
+    private function uniqueServiceSlug(string $name): string
+    {
+        $base = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower(trim($name))) ?? '', '-') ?: 'category';
+        $slug = $base;
+        $i = 2;
+        while (ServiceType::findBy('slug', $slug) !== null) {
+            $slug = $base . '-' . $i;
+            $i++;
+        }
+        return $slug;
     }
 
     private function rules(): array

@@ -598,7 +598,9 @@ $waUrl = 'https://wa.me/' . $waNumberClean . '?text=' . urlencode($waMessage);
         <div class="summary-card">
             <div class="summary-card__title">
                 <span>Session Summary</span>
-                <span class="badge badge-secondary" style="font-size:0.75rem"><?= View::e($package['name']) ?></span>
+                <span class="badge badge-secondary" style="font-size:0.75rem">
+                    <?= !empty($booking['yoga_type_name']) ? View::e($booking['yoga_type_name']) . ' · ' : '' ?><?= View::e($package['name']) ?>
+                </span>
             </div>
 
             <!-- Instructor & Slot Info -->
@@ -625,16 +627,28 @@ $waUrl = 'https://wa.me/' . $waNumberClean . '?text=' . urlencode($waMessage);
             </div>
 
             <!-- Price Breakdown Table -->
+            <?php
+                $taxBreakdown = !empty($booking['tax_breakdown']) ? json_decode((string) $booking['tax_breakdown'], true) : null;
+            ?>
             <table class="checkout-price-table">
                 <tbody>
                     <tr>
-                        <td>Package Price</td>
+                        <td><?= !empty($booking['yoga_type_name']) ? View::e($booking['yoga_type_name']) . ' (' . View::e($package['name']) . ')' : 'Package Price' ?></td>
                         <td><?= View::e($currency) ?> <?= number_format((float) $booking['price'], 2) ?></td>
                     </tr>
+                    <?php if (is_array($taxBreakdown) && !empty($taxBreakdown)): ?>
+                        <?php foreach ($taxBreakdown as $tb): ?>
+                        <tr>
+                            <td><?= View::e($tb['name'] ?? 'Tax') ?><?= ($tb['tax_type'] ?? 'percent') === 'percent' ? ' (' . rtrim(rtrim(number_format((float) ($tb['rate'] ?? 0), 2, '.', ''), '0'), '.') . '%)' : '' ?></td>
+                            <td><?= View::e($currency) ?> <?= number_format((float) ($tb['amount'] ?? 0), 2) ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    <?php else: ?>
                     <tr>
-                        <td>Platform Tax (5%)</td>
+                        <td>Platform Tax</td>
                         <td><?= View::e($currency) ?> <?= number_format((float) $booking['tax_amount'], 2) ?></td>
                     </tr>
+                    <?php endif; ?>
                     <?php if ((float) $booking['discount_amount'] > 0): ?>
                     <tr style="color:#059669">
                         <td>Promo Discount</td>

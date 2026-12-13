@@ -46,16 +46,28 @@ $issuedLabel = date('d M Y', strtotime($booking['updated_at']));
             </div>
         </div>
 
+        <?php $taxBreakdown = !empty($booking['tax_breakdown']) ? json_decode((string) $booking['tax_breakdown'], true) : null; ?>
         <table class="price-breakdown mb-6" style="width:100%">
             <tbody>
                 <tr>
-                    <td style="font-weight:500"><?= View::e($package['name']) ?></td>
+                    <td style="font-weight:500">
+                        <?= !empty($booking['yoga_type_name']) ? View::e($booking['yoga_type_name']) . ' — ' : '' ?><?= View::e($package['name']) ?>
+                    </td>
                     <td class="text-right" style="font-weight:600"><?= View::e($booking['currency']) ?> <?= number_format((float) $booking['price'], 2) ?></td>
                 </tr>
+                <?php if (is_array($taxBreakdown) && !empty($taxBreakdown)): ?>
+                    <?php foreach ($taxBreakdown as $tb): ?>
+                    <tr>
+                        <td class="text-muted"><?= View::e($tb['name'] ?? 'Tax') ?><?= ($tb['tax_type'] ?? 'percent') === 'percent' ? ' (' . rtrim(rtrim(number_format((float) ($tb['rate'] ?? 0), 2, '.', ''), '0'), '.') . '%)' : '' ?></td>
+                        <td class="text-right text-muted"><?= View::e($booking['currency']) ?> <?= number_format((float) ($tb['amount'] ?? 0), 2) ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                <?php else: ?>
                 <tr>
                     <td class="text-muted">Tax (GST)</td>
                     <td class="text-right text-muted"><?= View::e($booking['currency']) ?> <?= number_format((float) $booking['tax_amount'], 2) ?></td>
                 </tr>
+                <?php endif; ?>
                 <?php if ((float) $booking['discount_amount'] > 0): ?>
                 <tr class="is-discount">
                     <td style="color:var(--color-accent)">Discount Applied</td>

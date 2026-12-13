@@ -68,7 +68,9 @@ $allBookings = array_merge($upcoming, $history);
                         <span style="font-family:monospace;font-weight:600;color:var(--color-primary)"><?= View::e($booking['booking_ref']) ?></span>
                     </td>
                     <td>
-                        <div style="font-weight:var(--font-weight-semibold);color:var(--text-primary)"><?= View::e($booking['package']['name'] ?? 'Package') ?></div>
+                        <div style="font-weight:var(--font-weight-semibold);color:var(--text-primary)">
+                            <?= !empty($booking['yoga_type_name']) ? View::e($booking['yoga_type_name']) . ' · ' : '' ?><?= View::e($booking['package']['name'] ?? 'Package') ?>
+                        </div>
                         <div class="text-muted" style="font-size:0.8rem">With <?= View::e($booking['instructor']['name'] ?? 'Instructor') ?></div>
                     </td>
                     <td>

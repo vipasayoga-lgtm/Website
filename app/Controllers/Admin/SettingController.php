@@ -8,6 +8,7 @@ use App\Core\Env;
 use App\Core\Request;
 use App\Models\ActivityLog;
 use App\Models\Setting;
+use App\Models\Tax;
 
 final class SettingController extends Controller
 {
@@ -109,6 +110,27 @@ final class SettingController extends Controller
             'DEFAULT_CURRENCY' => $values['default_currency'],
             'APP_TIMEZONE' => $values['default_timezone'],
         ]);
+
+        // Keep primary percentage tax row in `taxes` synced when updated from General Settings
+        try {
+            $newRate = (float) $values['tax_percent'];
+            $percentTax = Tax::whereFirst(['tax_type' => 'percent', 'is_active' => 1])
+                ?? Tax::whereFirst(['tax_type' => 'percent']);
+            if ($percentTax) {
+                Tax::update((int) $percentTax['id'], ['rate' => $newRate, 'is_active' => 1]);
+            } else {
+                Tax::insert([
+                    'name' => 'Platform Tax (GST)',
+                    'tax_type' => 'percent',
+                    'rate' => $newRate,
+                    'description' => 'Standard platform tax applied to bookings',
+                    'is_active' => 1,
+                    'sort_order' => 1,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Ignore if taxes table isn't migrated yet
+        }
 
         ActivityLog::log(Auth::id(), 'settings_updated', 'setting', null, $values);
 

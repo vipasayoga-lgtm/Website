@@ -5,15 +5,19 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Payments\PaymentGatewayFactory;
+use App\Core\Pricing;
 use App\Core\Request;
 use App\Models\Booking;
 use App\Models\ClientProfile;
 use App\Models\Consent;
 use App\Models\Instructor;
 use App\Models\InstructorReview;
+use App\Models\InstructorService;
 use App\Models\MeetingLink;
 use App\Models\Package;
 use App\Models\Payment;
+use App\Models\Tax;
+use App\Models\YogaType;
 
 final class BookingController extends Controller
 {
@@ -21,7 +25,12 @@ final class BookingController extends Controller
     {
         $instructorId = (int) $request->query('instructor_id');
         $packageId = (int) $request->query('package_id');
+        $yogaTypeIdParam = trim((string) $request->query('yoga_type', ''));
         $selectedProgram = trim((string) $request->query('program', ''));
+        $yogaType = YogaType::resolveFromRequest($yogaTypeIdParam, $selectedProgram);
+        if ($yogaType && $selectedProgram === '') {
+            $selectedProgram = (string) $yogaType['name'];
+        }
 
         $instructor = Instructor::findWithName($instructorId);
         $package = Package::find($packageId);
@@ -48,10 +57,17 @@ final class BookingController extends Controller
             $this->redirect('/onboarding/advanced-health?redirect=' . urlencode($request->fullPath()));
         }
 
+        $baseEffectivePrice = InstructorService::effectivePrice($instructorId, $packageId) ?? (float) $package['price'];
+        $effectivePrice = Pricing::adjustedPackagePrice($baseEffectivePrice, $yogaType);
+
         $this->view('booking/schedule', [
             'instructor' => $instructor,
             'package' => $package,
+            'yogaType' => $yogaType,
             'selectedProgram' => $selectedProgram,
+            'effectivePrice' => $effectivePrice,
+            'activeTaxes' => Tax::activeOrdered(),
+            'legacyTaxPercent' => (float) \App\Models\Setting::get('tax_percent', 5),
         ], 'dashboard');
     }
 

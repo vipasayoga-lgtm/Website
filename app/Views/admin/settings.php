@@ -43,7 +43,10 @@ $active = 'settings';
                         <input type="text" name="site_name" class="form-group__control" required maxlength="150" value="<?= View::e((string) $settings['site_name']) ?>" style="width:100%;border-radius:var(--radius-md);padding:9px 12px;border:1px solid var(--border-default)">
                     </div>
                     <div>
-                        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:6px">Tax Percent (%)</label>
+                        <div class="flex items-center justify-between mb-1">
+                            <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted)">Tax Percent (%)</label>
+                            <a href="/admin/taxes" style="font-size:0.78rem;color:var(--color-primary);font-weight:600;text-decoration:underline">Manage all Tax Rules &amp; Prices →</a>
+                        </div>
                         <input type="number" name="tax_percent" class="form-group__control" required min="0" step="0.01" value="<?= View::e((string) $settings['tax_percent']) ?>" style="width:100%;border-radius:var(--radius-md);padding:9px 12px;border:1px solid var(--border-default)">
                     </div>
                     <div>

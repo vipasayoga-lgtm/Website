@@ -65,6 +65,23 @@ return static function (Router $router): void {
     $router->put('/admin/packages/{id}', 'Admin\\PackageController@update', ['auth', 'role:admin', 'csrf']);
     $router->post('/admin/packages/{id}/toggle-active', 'Admin\\PackageController@toggleActive', ['auth', 'role:admin', 'csrf']);
     $router->post('/admin/packages/{id}/delete', 'Admin\\PackageController@delete', ['auth', 'role:admin', 'csrf']);
+    $router->post('/admin/service-types', 'Admin\\PackageController@storeServiceType', ['auth', 'role:admin', 'csrf']);
+    $router->put('/admin/service-types/{id}', 'Admin\\PackageController@updateServiceType', ['auth', 'role:admin', 'csrf']);
+    $router->post('/admin/service-types/{id}/delete', 'Admin\\PackageController@deleteServiceType', ['auth', 'role:admin', 'csrf']);
+
+    $router->get('/admin/yoga-types', 'Admin\\YogaTypeController@index', ['auth', 'role:admin']);
+    $router->post('/admin/yoga-types', 'Admin\\YogaTypeController@store', ['auth', 'role:admin', 'csrf']);
+    $router->post('/admin/yoga-types/{id}/update', 'Admin\\YogaTypeController@update', ['auth', 'role:admin', 'csrf']);
+    $router->put('/admin/yoga-types/{id}', 'Admin\\YogaTypeController@update', ['auth', 'role:admin', 'csrf']);
+    $router->post('/admin/yoga-types/{id}/toggle-active', 'Admin\\YogaTypeController@toggleActive', ['auth', 'role:admin', 'csrf']);
+    $router->post('/admin/yoga-types/{id}/delete', 'Admin\\YogaTypeController@delete', ['auth', 'role:admin', 'csrf']);
+
+    $router->get('/admin/taxes', 'Admin\\TaxController@index', ['auth', 'role:admin']);
+    $router->post('/admin/taxes', 'Admin\\TaxController@store', ['auth', 'role:admin', 'csrf']);
+    $router->put('/admin/taxes/{id}', 'Admin\\TaxController@update', ['auth', 'role:admin', 'csrf']);
+    $router->post('/admin/taxes/{id}/toggle-active', 'Admin\\TaxController@toggleActive', ['auth', 'role:admin', 'csrf']);
+    $router->post('/admin/taxes/{id}/delete', 'Admin\\TaxController@delete', ['auth', 'role:admin', 'csrf']);
+    $router->post('/admin/taxes/update-prices', 'Admin\\TaxController@updatePrices', ['auth', 'role:admin', 'csrf']);
 
     $router->get('/admin/instructors', 'Admin\\InstructorController@index', ['auth', 'role:admin']);
     $router->post('/admin/instructors', 'Admin\\InstructorController@store', ['auth', 'role:admin', 'csrf']);

@@ -5,6 +5,7 @@ namespace App\Controllers\Api;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Mailer;
+use App\Core\Pricing;
 use App\Core\Request;
 use App\Core\View;
 use App\Models\ActivityLog;
@@ -19,7 +20,9 @@ use App\Models\InstructorService;
 use App\Models\Notification;
 use App\Models\Package;
 use App\Models\Setting;
+use App\Models\Tax;
 use App\Models\User;
+use App\Models\YogaType;
 
 final class BookingController extends Controller
 {
@@ -31,9 +34,15 @@ final class BookingController extends Controller
         $startTime = (string) $request->input('start_time', '');
         $couponCode = trim((string) $request->input('coupon_code', ''));
         $notes = trim((string) $request->input('notes', ''));
+        $yogaTypeIdInput = $request->input('yoga_type_id');
         $program = trim((string) $request->input('program', ''));
-        if ($program !== '') {
-            $programPrefix = 'Program: ' . $program;
+        $yogaType = YogaType::resolveFromRequest(
+            $yogaTypeIdInput !== null && $yogaTypeIdInput !== '' ? (string) $yogaTypeIdInput : null,
+            $program !== '' ? $program : null
+        );
+        $resolvedProgramName = $yogaType ? (string) $yogaType['name'] : $program;
+        if ($resolvedProgramName !== '') {
+            $programPrefix = 'Program: ' . $resolvedProgramName;
             if ($notes === '') {
                 $notes = $programPrefix;
             } elseif (!str_starts_with($notes, $programPrefix)) {
@@ -64,10 +73,12 @@ final class BookingController extends Controller
             $this->fail('The selected instructor or package could not be found.', 404);
         }
 
-        $price = InstructorService::effectivePrice($instructorId, $packageId);
-        if ($price === null) {
+        $basePrice = InstructorService::effectivePrice($instructorId, $packageId);
+        if ($basePrice === null) {
             $this->fail('This instructor does not currently offer that package.', 422);
         }
+
+        $price = Pricing::adjustedPackagePrice($basePrice, $yogaType);
 
         BookingSlot::ensureGeneratedForDate($instructorId, $slotDate, (int) $package['duration_minutes']);
         $slot = null;
@@ -82,8 +93,9 @@ final class BookingController extends Controller
             $this->fail('That time slot is no longer available. Please choose another.', 409);
         }
 
-        $taxPercent = (float) Setting::get('tax_percent', 5);
-        $taxAmount = round($price * $taxPercent / 100, 2);
+        $taxCalc = Tax::calculateForAmount($price);
+        $taxAmount = $taxCalc['total_tax'];
+        $taxBreakdownJson = !empty($taxCalc['breakdown']) ? json_encode($taxCalc['breakdown']) : null;
 
         $discountAmount = 0.0;
         $couponId = null;
@@ -110,6 +122,9 @@ final class BookingController extends Controller
             'client_id' => Auth::id(),
             'instructor_id' => $instructorId,
             'package_id' => $packageId,
+            'yoga_type_id' => $yogaType ? (int) $yogaType['id'] : null,
+            'yoga_type_name' => $resolvedProgramName !== '' ? $resolvedProgramName : null,
+            'yoga_type_price' => $yogaType ? (float) $yogaType['price'] : null,
             'slot_id' => $slot['id'],
             'slot_date' => $slotDate,
             'start_time' => $slot['start_time'],
@@ -118,6 +133,7 @@ final class BookingController extends Controller
             'status' => 'pending_payment',
             'price' => $price,
             'tax_amount' => $taxAmount,
+            'tax_breakdown' => $taxBreakdownJson,
             'discount_amount' => $discountAmount,
             'coupon_id' => $couponId,
             'total_amount' => $total,

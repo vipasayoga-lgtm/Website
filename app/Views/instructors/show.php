@@ -18,8 +18,11 @@ $certificates = $instructor['certificates'] ?? [];
 $specialties = $instructor['specialties'] ?? [];
 $rating = (float) ($instructor['rating_avg'] ?? 0);
 $fullStars = (int) round($rating);
-$selectedProgram = trim((string) ($selectedProgram ?? ''));
-$programQuery = $selectedProgram !== '' ? '&program=' . urlencode($selectedProgram) : '';
+$selectedYogaType = $selectedYogaType ?? null;
+$baseReferencePrice = (float) ($baseReferencePrice ?? 1000);
+$selectedProgram = trim((string) ($selectedProgram ?? ($selectedYogaType['name'] ?? '')));
+$yogaTypeQuery = $selectedYogaType ? '&yoga_type=' . (int) $selectedYogaType['id'] : '';
+$programQuery = ($selectedProgram !== '' ? '&program=' . urlencode($selectedProgram) : '') . $yogaTypeQuery;
 $bookHref = '/booking/schedule?instructor_id=' . (int) $instructor['id'] . ($packageId ? '&package_id=' . urlencode((string) $packageId) : '') . $programQuery;
 $displayName = $instructor['name'] ?? ($instructor['headline'] ?: 'Yoga Instructor');
 $initials = mb_strtoupper(implode('', array_map(static fn ($w) => mb_substr($w, 0, 1), array_slice(preg_split('/\s+/', trim($displayName)), 0, 2))));
@@ -195,6 +198,9 @@ import toast from '/assets/js/modules/toast.js';
 import { showSkeleton, clearSkeleton } from '/assets/js/modules/skeleton.js';
 
 const instructorId = <?= (int) $instructor['id'] ?>;
+const selectedYogaTypeId = <?= $selectedYogaType ? (int) $selectedYogaType['id'] : 'null' ?>;
+const selectedYogaPrice = <?= $selectedYogaType ? (float) $selectedYogaType['price'] : 'null' ?>;
+const baseReferencePrice = <?= (float) $baseReferencePrice ?>;
 const selectedProgram = <?= json_encode($selectedProgram) ?>;
 const bookBtn = document.getElementById('book-btn');
 const overlay = document.getElementById('package-modal-overlay');
@@ -239,14 +245,20 @@ bookBtn.addEventListener('click', async (event) => {
         const grid = document.createElement('div');
         grid.className = 'grid grid-cols-2 gap-3';
         allPackages.forEach((pkg) => {
+            const basePrice = Number(pkg.price);
+            const displayPrice = (selectedYogaPrice !== null && baseReferencePrice > 0)
+                ? Math.round((basePrice * (selectedYogaPrice / baseReferencePrice)) * 100) / 100
+                : basePrice;
             const pkgCard = document.createElement('a');
             pkgCard.className = 'package-card';
-            pkgCard.href = `/booking/schedule?instructor_id=${instructorId}&package_id=${pkg.id}` + (selectedProgram ? `&program=${encodeURIComponent(selectedProgram)}` : '');
+            pkgCard.href = `/booking/schedule?instructor_id=${instructorId}&package_id=${pkg.id}`
+                + (selectedYogaTypeId ? `&yoga_type=${selectedYogaTypeId}` : '')
+                + (selectedProgram ? `&program=${encodeURIComponent(selectedProgram)}` : '');
             pkgCard.innerHTML = `
                 <div class="package-card__name">${escapeHtml(pkg.serviceName)}</div>
                 <h3>${escapeHtml(pkg.name)}</h3>
                 <div class="package-card__price">
-                    <span class="package-card__price-value">${escapeHtml(pkg.currency)} ${Number(pkg.price).toFixed(2)}</span>
+                    <span class="package-card__price-value">${escapeHtml(pkg.currency)} ${displayPrice.toFixed(2)}</span>
                 </div>
                 <div class="package-card__features">
                     <div class="package-card__feature">${pkg.duration_minutes} minutes · ${pkg.sessions_count} session${pkg.sessions_count > 1 ? 's' : ''}</div>

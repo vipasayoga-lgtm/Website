@@ -165,68 +165,232 @@ $firstName = explode(' ', $user['name'] ?? 'there')[0];
         <?php endif; ?>
     </div>
 
-    <!-- In-dashboard insights: book a session + browse instructors without leaving -->
-    <div class="dash-insights mb-6">
-        <div class="card" style="padding:16px 20px">
-            <div class="flex items-center justify-between mb-3">
-                <h2 style="font-size:1rem;font-weight:var(--font-weight-semibold);margin:0">Book a Session</h2>
-                <a href="/dashboard/book" class="btn btn-secondary btn-xs">Browse all</a>
-            </div>
-            <?php if (empty($programs)): ?>
-            <p class="text-muted" style="margin:0;font-size:0.85rem">No programs available to book right now.</p>
-            <?php else: ?>
-            <div class="dash-insights__list" style="max-height:320px;overflow-y:auto;padding-right:4px">
-                <?php foreach ($programs as $prog): ?>
-                <div class="dash-mini-row">
-                    <?php if (!empty($prog['img'])): ?>
-                    <div class="dash-mini-row__avatar">
-                        <img src="<?= View::e($prog['img']) ?>" alt="<?= View::e($prog['name']) ?>" style="object-position:<?= View::e($prog['imgPos'] ?? 'center 25%') ?>" loading="lazy">
-                    </div>
-                    <?php endif; ?>
-                    <div class="dash-mini-row__body">
-                        <div class="dash-mini-row__title"><?= View::e($prog['name']) ?></div>
-                        <div class="dash-mini-row__meta"><?= View::e($prog['description'] ?? '') ?></div>
-                    </div>
-                    <a href="/dashboard/book?program=<?= urlencode($prog['name']) ?>" class="btn btn-accent btn-xs">Book</a>
-                </div>
-                <?php endforeach; ?>
-            </div>
-            <?php endif; ?>
-        </div>
+    <?php
+        $displayYogaTypes = !empty($yogaTypes) ? $yogaTypes : [];
+    ?>
+    <style>
+    .dash-yoga-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+    }
+    .dash-yoga-card {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        background: var(--surface-card);
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .dash-yoga-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+    }
+    .dash-yoga-card__media {
+        position: relative;
+        height: 155px;
+        overflow: hidden;
+        flex-shrink: 0;
+        background: var(--surface-sunken, #f1f5f9);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .dash-yoga-card__media-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: blur(14px) saturate(1.1);
+        transform: scale(1.15);
+        opacity: 0.28;
+        pointer-events: none;
+    }
+    .dash-yoga-card__media-img {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+    }
+    .dash-yoga-card__body {
+        padding: 10px 12px 12px;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        gap: 4px;
+        min-width: 0;
+    }
+    .dash-yoga-card__head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+    }
+    .dash-yoga-card__title {
+        margin: 0;
+        font-size: 0.94rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        line-height: 1.25;
+    }
+    .dash-yoga-card__dur {
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .dash-yoga-card__desc {
+        margin: 0;
+        font-size: 0.78rem;
+        line-height: 1.38;
+        color: var(--text-muted);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .dash-yoga-card__footer {
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--border-subtle);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .dash-yoga-card__price {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--color-primary);
+        white-space: nowrap;
+    }
+    @media (max-width: 1199px) {
+        .dash-yoga-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 900px) {
+        .dash-yoga-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 599px) {
+        .dash-yoga-section {
+            padding: 12px !important;
+        }
+        .dash-yoga-grid {
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+        .dash-yoga-card {
+            flex-direction: row;
+            align-items: stretch;
+        }
+        .dash-yoga-card__media {
+            width: 104px;
+            height: auto;
+            min-height: 104px;
+        }
+        .dash-yoga-card__body {
+            padding: 9px 11px;
+            gap: 3px;
+        }
+        .dash-yoga-card__title {
+            font-size: 0.9rem;
+        }
+        .dash-yoga-card__footer {
+            padding-top: 6px;
+            margin-top: 4px;
+        }
+        .dash-yoga-card__price {
+            font-size: 0.88rem;
+        }
+    }
+    </style>
 
-        <div class="card" style="padding:16px 20px">
-            <div class="flex items-center justify-between mb-3">
-                <h2 style="font-size:1rem;font-weight:var(--font-weight-semibold);margin:0">Instructors</h2>
-                <a href="/dashboard/instructors" class="btn btn-secondary btn-xs">View all</a>
+    <!-- Yoga Classes & Programs (Compact) -->
+    <div class="card mb-6 dash-yoga-section" style="padding:16px 18px">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+            <div>
+                <h2 style="font-size:1rem;font-weight:var(--font-weight-semibold);margin:0">Yoga Classes &amp; Programs</h2>
+                <p class="text-muted" style="margin:2px 0 0;font-size:0.8rem">Select a yoga class to choose your package and book.</p>
             </div>
-            <?php if (empty($featuredInstructors)): ?>
-            <p class="text-muted" style="margin:0;font-size:0.85rem">No instructors available yet.</p>
-            <?php else: ?>
-            <div class="dash-insights__list">
-                <?php foreach ($featuredInstructors as $ins):
-                    $insName = $ins['name'] ?? 'Instructor';
-                    $insInitials = mb_strtoupper(mb_substr(trim($insName), 0, 1));
-                ?>
-                <div class="dash-mini-row">
-                    <div class="dash-mini-row__avatar">
-                        <?php if (!empty($ins['avatar_path'])): ?>
-                        <img src="<?= View::e($ins['avatar_path']) ?>" alt="" loading="lazy">
-                        <?php else: ?>
-                        <span><?= View::e($insInitials ?: 'YG') ?></span>
-                        <?php endif; ?>
-                    </div>
-                    <div class="dash-mini-row__body">
-                        <div class="dash-mini-row__title"><?= View::e($insName) ?></div>
-                        <div class="dash-mini-row__meta">
-                            <?= View::e($ins['headline'] ?: 'Yoga Instructor') ?><?php if ((int) ($ins['rating_count'] ?? 0) > 0): ?> · ★ <?= number_format((float) $ins['rating_avg'], 1) ?><?php endif; ?>
-                        </div>
-                    </div>
-                    <a href="/dashboard/instructors/<?= (int) $ins['id'] ?>" class="btn btn-ghost btn-xs">Profile</a>
-                </div>
-                <?php endforeach; ?>
-            </div>
-            <?php endif; ?>
+            <a href="/dashboard/book" class="btn btn-secondary btn-xs">Choose Package</a>
         </div>
+        <?php if (empty($displayYogaTypes)): ?>
+        <p class="text-muted" style="margin:0;font-size:0.85rem">No yoga classes available to book right now.</p>
+        <?php else: ?>
+        <div class="dash-yoga-grid">
+            <?php foreach ($displayYogaTypes as $yt):
+                $ytImg = $yt['image_path'] ?? '';
+                $ytPos = $yt['image_position'] ?? 'center 25%';
+                $ytCurrency = $yt['currency'] ?? 'INR';
+                $ytPrice = (float) ($yt['price'] ?? 0);
+                $bookUrl = '/dashboard/book?yoga_type=' . (int) $yt['id'] . '&program=' . urlencode((string) $yt['name']);
+            ?>
+            <article class="dash-yoga-card">
+                <?php if ($ytImg !== ''): ?>
+                <div class="dash-yoga-card__media">
+                    <img src="<?= View::e($ytImg) ?>" alt="" aria-hidden="true" class="dash-yoga-card__media-bg" loading="lazy">
+                    <img src="<?= View::e($ytImg) ?>" alt="<?= View::e($yt['name']) ?>" class="dash-yoga-card__media-img" loading="lazy">
+                </div>
+                <?php endif; ?>
+                <div class="dash-yoga-card__body">
+                    <div class="dash-yoga-card__head">
+                        <h3 class="dash-yoga-card__title"><?= View::e($yt['name']) ?></h3>
+                        <span class="dash-yoga-card__dur"><?= (int) ($yt['duration_minutes'] ?? 60) ?> min</span>
+                    </div>
+                    <?php if (!empty($yt['description'])): ?>
+                    <p class="dash-yoga-card__desc"><?= View::e($yt['description']) ?></p>
+                    <?php endif; ?>
+                    <div class="dash-yoga-card__footer">
+                        <div class="dash-yoga-card__price"><?= View::e($ytCurrency) ?> <?= number_format($ytPrice, 2) ?></div>
+                        <a href="<?= View::e($bookUrl) ?>" class="btn btn-accent btn-xs">Book Now</a>
+                    </div>
+                </div>
+            </article>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+    </div>
+
+    <!-- In-dashboard instructors preview -->
+    <div class="card mb-6" style="padding:16px 20px">
+        <div class="flex items-center justify-between mb-3">
+            <h2 style="font-size:1rem;font-weight:var(--font-weight-semibold);margin:0">Instructors</h2>
+            <a href="/dashboard/instructors" class="btn btn-secondary btn-xs">View all</a>
+        </div>
+        <?php if (empty($featuredInstructors)): ?>
+        <p class="text-muted" style="margin:0;font-size:0.85rem">No instructors available yet.</p>
+        <?php else: ?>
+        <div class="dash-insights__list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
+            <?php foreach ($featuredInstructors as $ins):
+                $insName = $ins['name'] ?? 'Instructor';
+                $insInitials = mb_strtoupper(mb_substr(trim($insName), 0, 1));
+            ?>
+            <div class="dash-mini-row">
+                <div class="dash-mini-row__avatar">
+                    <?php if (!empty($ins['avatar_path'])): ?>
+                    <img src="<?= View::e($ins['avatar_path']) ?>" alt="" loading="lazy">
+                    <?php else: ?>
+                    <span><?= View::e($insInitials ?: 'YG') ?></span>
+                    <?php endif; ?>
+                </div>
+                <div class="dash-mini-row__body">
+                    <div class="dash-mini-row__title"><?= View::e($insName) ?></div>
+                    <div class="dash-mini-row__meta">
+                        <?= View::e($ins['headline'] ?: 'Yoga Instructor') ?><?php if ((int) ($ins['rating_count'] ?? 0) > 0): ?> · ★ <?= number_format((float) $ins['rating_avg'], 1) ?><?php endif; ?>
+                    </div>
+                </div>
+                <a href="/dashboard/instructors/<?= (int) $ins['id'] ?>" class="btn btn-ghost btn-xs">Profile</a>
+            </div>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
     </div>
 
     <?php if (!empty($goals) || $healthSummary['conditionsCount'] > 0 || $healthSummary['painAreasCount'] > 0): ?>

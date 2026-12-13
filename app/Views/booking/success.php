@@ -29,7 +29,7 @@ $awaitingApproval = $booking['status'] === 'awaiting_trainer_approval';
     <div class="booking-summary" style="max-width:560px;margin-inline:auto;">
         <div class="booking-summary__title">Booking reference</div>
         <p style="font-size:var(--font-size-lg);font-weight:var(--font-weight-semibold)"><?= View::e($booking['booking_ref']) ?></p>
-        <p class="text-muted"><?= View::e($package['name']) ?> · <?= View::e($booking['currency']) ?> <?= number_format((float) $booking['total_amount'], 2) ?></p>
+        <p class="text-muted"><?= !empty($booking['yoga_type_name']) ? View::e($booking['yoga_type_name']) . ' · ' : '' ?><?= View::e($package['name']) ?> · <?= View::e($booking['currency']) ?> <?= number_format((float) $booking['total_amount'], 2) ?></p>
 
         <div class="booking-summary__cta flex flex-col gap-3">
             <a href="/booking/<?= View::e($booking['booking_ref']) ?>/invoice" class="btn btn-secondary btn-block" target="_blank" rel="noopener">View invoice</a>

@@ -212,6 +212,40 @@ CREATE TABLE packages (
     INDEX idx_package_servicetype (service_type_id)
 ) ENGINE=InnoDB;
 
+CREATE TABLE yoga_types (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    slug VARCHAR(100) NOT NULL UNIQUE,
+    name VARCHAR(150) NOT NULL,
+    tagline VARCHAR(200) NULL,
+    description TEXT NULL,
+    details TEXT NULL,
+    duration_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 60,
+    level VARCHAR(60) NOT NULL DEFAULT 'All Levels',
+    session_format VARCHAR(80) NOT NULL DEFAULT 'Live 1:1 / Group',
+    price DECIMAL(10,2) NOT NULL DEFAULT 1000.00,
+    currency CHAR(3) NOT NULL DEFAULT 'INR',
+    image_path VARCHAR(255) NULL,
+    image_position VARCHAR(40) NOT NULL DEFAULT 'center 25%',
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_yoga_types_active (is_active, sort_order)
+) ENGINE=InnoDB;
+
+CREATE TABLE taxes (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    tax_type ENUM('percent','flat') NOT NULL DEFAULT 'percent',
+    rate DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    description VARCHAR(255) NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_taxes_active (is_active, sort_order)
+) ENGINE=InnoDB;
+
 CREATE TABLE instructor_services (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     instructor_id BIGINT UNSIGNED NOT NULL,
@@ -262,6 +296,9 @@ CREATE TABLE bookings (
     client_id BIGINT UNSIGNED NOT NULL,
     instructor_id BIGINT UNSIGNED NOT NULL,
     package_id BIGINT UNSIGNED NOT NULL,
+    yoga_type_id BIGINT UNSIGNED NULL,
+    yoga_type_name VARCHAR(150) NULL,
+    yoga_type_price DECIMAL(10,2) NULL,
     slot_id BIGINT UNSIGNED NULL,
     slot_date DATE NOT NULL,
     start_time TIME NOT NULL,
@@ -270,6 +307,7 @@ CREATE TABLE bookings (
     status ENUM('pending_payment','awaiting_trainer_approval','confirmed','completed','cancelled','rescheduled') NOT NULL DEFAULT 'pending_payment',
     price DECIMAL(10,2) NOT NULL,
     tax_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+    tax_breakdown JSON NULL,
     discount_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
     coupon_id BIGINT UNSIGNED NULL,
     total_amount DECIMAL(10,2) NOT NULL,
