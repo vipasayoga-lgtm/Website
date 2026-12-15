@@ -56,12 +56,6 @@ final class PageController extends Controller
              INNER JOIN users u ON u.id = i.user_id
              WHERE i.status = 'active' AND u.status = 'active'"
         )->fetch()['c'];
-        $combinedYears = (int) $db->query(
-            "SELECT COALESCE(SUM(i.experience_years), 0) y
-             FROM instructors i
-             INNER JOIN users u ON u.id = i.user_id
-             WHERE i.status = 'active' AND u.status = 'active'"
-        )->fetch()['y'];
         $programs = $this->programs();
         $programCount = count($programs);
         $avgRatingRow = $db->query(
@@ -79,7 +73,7 @@ final class PageController extends Controller
             'photos' => $this->galleryPhotos(),
             'stats' => [
                 'instructors' => $instructorCount,
-                'years' => $combinedYears,
+                'years' => 5,
                 'programs' => $programCount,
                 'rating' => $avgRating,
             ],
